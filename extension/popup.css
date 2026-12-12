@@ -1,0 +1,56 @@
+@font-face { font-family:Urbanist; font-weight:500; font-display:swap; src:url(fonts/urbanist-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family:Urbanist; font-weight:600; font-display:swap; src:url(fonts/urbanist-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family:Urbanist; font-weight:700; font-display:swap; src:url(fonts/urbanist-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family:Urbanist; font-weight:800; font-display:swap; src:url(fonts/urbanist-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family:Roboto; font-weight:400; font-display:swap; src:url(fonts/roboto-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family:Roboto; font-weight:500; font-display:swap; src:url(fonts/roboto-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family:Roboto; font-weight:700; font-display:swap; src:url(fonts/roboto-latin-700-normal.woff2) format('woff2'); }
+:root { --bg:#1B1C30; --bg2:#23253d; --mint:#7CDEC7; --mint-d:#4fb9a1; --grey:#C9C9C9; --line:rgba(124,222,199,.35); --red:#ff8a8a; --amber:#ffd27a; }
+* { box-sizing:border-box; }
+body { width:400px; margin:0; background:var(--bg); color:#fff; font:13px/1.45 Roboto, system-ui, sans-serif;
+  background-image: radial-gradient(circle at 110% -10%, rgba(124,222,199,.22), transparent 45%), radial-gradient(circle at -20% 120%, rgba(124,222,199,.12), transparent 50%); }
+header { display:flex; align-items:center; gap:10px; padding:14px 16px 8px; }
+.logo { width:30px; height:30px; object-fit:contain; }
+.brand { flex:1; }
+.eyebrow { color:var(--grey); font-size:10.5px; letter-spacing:.04em; }
+h1 { font:700 17px Urbanist, sans-serif; margin:0; }
+h1 span { color:var(--mint); }
+.pill { border:1px solid var(--line); border-radius:999px; padding:3px 9px; font-size:11px; color:var(--grey); white-space:nowrap; }
+.pill.on { background:var(--mint); color:var(--bg); border-color:var(--mint); font-weight:500; }
+nav { display:flex; gap:4px; padding:4px 12px 0; border-bottom:1px solid var(--line); }
+nav button { background:none; border:0; color:var(--grey); padding:8px 10px; font:600 13px Urbanist, sans-serif; cursor:pointer; border-bottom:2px solid transparent; }
+nav button.active { color:var(--mint); border-bottom-color:var(--mint); }
+nav b { background:var(--mint); color:var(--bg); border-radius:8px; padding:0 5px; font-size:10px; }
+.tab { display:none; padding:14px 16px 16px; }
+.tab.active { display:block; }
+.seg { display:flex; border:1px solid var(--line); border-radius:999px; padding:3px; margin-bottom:10px; }
+.seg button { flex:1; border:0; background:none; color:var(--grey); border-radius:999px; padding:7px; font:600 12.5px Urbanist, sans-serif; cursor:pointer; }
+.seg button.on { background:var(--mint); color:var(--bg); }
+input, textarea { width:100%; background:var(--bg2); border:1px solid var(--line); color:#fff; border-radius:10px; padding:9px 11px; font:13px Roboto, sans-serif; outline:none; }
+input:focus, textarea:focus { border-color:var(--mint); }
+textarea { resize:vertical; }
+.label { font:600 12px Urbanist, sans-serif; color:var(--mint); margin:12px 0 6px; text-transform:uppercase; letter-spacing:.06em; }
+.muted { color:var(--grey); text-transform:none; letter-spacing:0; font-weight:400; }
+.checks, .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+.row { margin-top:10px; justify-content:space-between; }
+.checks label, .toggle { display:flex; gap:6px; align-items:center; cursor:pointer; }
+input[type=checkbox] { width:auto; accent-color:var(--mint); }
+.max { display:flex; gap:6px; align-items:center; color:var(--grey); }
+.max input { width:64px; padding:5px 7px; }
+.hint { color:var(--grey); font-size:11.5px; margin:10px 0; }
+.primary { width:100%; margin-top:6px; background:var(--mint); color:var(--bg); border:0; border-radius:999px; padding:10px; font:700 14px Urbanist, sans-serif; cursor:pointer; }
+.primary:hover { background:#95e8d5; }
+.ghost { width:100%; margin-top:8px; background:none; color:var(--grey); border:1px solid var(--line); border-radius:999px; padding:8px; cursor:pointer; font:600 13px Urbanist, sans-serif; }
+.hidden { display:none !important; }
+.code { font:800 34px Urbanist, sans-serif; letter-spacing:.12em; color:var(--mint); text-align:center; border:1px dashed var(--mint); border-radius:14px; padding:14px; margin-top:12px; }
+.run { border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:rgba(35,37,61,.6); }
+.run .t { font:700 14px Urbanist, sans-serif; word-break:break-all; }
+.run .s { color:var(--grey); font-size:11.5px; margin-top:2px; }
+.run .s b { color:var(--mint); font-weight:500; }
+.run .s.err { color:var(--red); }
+.bar { height:4px; background:var(--bg2); border-radius:4px; margin-top:7px; overflow:hidden; }
+.bar i { display:block; height:100%; background:var(--mint); transition:width .3s; }
+.acts { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.acts button { background:none; border:1px solid var(--line); color:var(--mint); border-radius:999px; padding:4px 10px; font:600 11.5px Urbanist, sans-serif; cursor:pointer; }
+.acts button:hover { background:rgba(124,222,199,.12); }
+nav b:empty { display:none; }

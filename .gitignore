@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+installed-requirements.txt
+
+# App runtime data (projects, caches, scraped packs, API keys)
+data/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+node_modules/

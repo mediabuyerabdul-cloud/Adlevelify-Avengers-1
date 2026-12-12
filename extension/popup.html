@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/logo.png" alt="" class="logo">
+    <div class="brand">
+      <div class="eyebrow">Adlevelify Avenger 1 · Phase 1</div>
+      <h1>Channel <span>JSON</span> Scraper</h1>
+    </div>
+    <span id="pairPill" class="pill off">Not paired</span>
+  </header>
+
+  <nav>
+    <button data-tab="scrape" class="active">Scrape</button>
+    <button data-tab="results">Results <b id="runCount"></b></button>
+    <button data-tab="pair">Pair</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+
+  <section id="scrape" class="tab active">
+    <div class="seg">
+      <button data-mode="single" class="on">Single Channel</button>
+      <button data-mode="multi">Multiple Channels</button>
+    </div>
+    <input id="singleUrl" placeholder="https://www.youtube.com/@channel" spellcheck="false">
+    <textarea id="multiUrl" class="hidden" rows="6" placeholder="One channel URL per line&#10;https://www.youtube.com/@channelOne&#10;https://www.youtube.com/channel/UC..." spellcheck="false"></textarea>
+
+    <div class="label">Include</div>
+    <div class="checks">
+      <label><input type="checkbox" value="videos" class="tabchk" checked> Videos</label>
+      <label><input type="checkbox" value="shorts" class="tabchk"> Shorts</label>
+      <label><input type="checkbox" value="streams" class="tabchk"> Live</label>
+    </div>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="transcripts" checked> Transcripts &amp; scripts</label>
+      <label class="max">Max videos <input id="maxVideos" type="number" min="0" value="0" title="0 = all videos"></label>
+    </div>
+    <p class="hint">Collects channel details, titles, descriptions, tags, thumbnails, dates, views, likes, comments, chapters and transcripts. Runs in a background YouTube tab — keep Chrome open.</p>
+    <button id="start" class="primary">Start scraping →</button>
+  </section>
+
+  <section id="results" class="tab">
+    <div id="runs"></div>
+    <p id="noRuns" class="hint">No runs yet.</p>
+  </section>
+
+  <section id="pair" class="tab">
+    <div class="label">Dashboard address</div>
+    <input id="server" spellcheck="false">
+    <div id="pairBox">
+      <p class="hint">1. Start the dashboard on your PC.<br>2. Generate a code here.<br>3. Type it into the dashboard's <b>Connect extension</b> box.</p>
+      <button id="pairBtn" class="primary">Generate pairing code</button>
+      <div id="code" class="code hidden"></div>
+      <p id="pairMsg" class="hint"></p>
+    </div>
+    <button id="unpair" class="ghost hidden">Disconnect</button>
+  </section>
+
+  <section id="settings" class="tab">
+    <div class="label">YouTube Data API key <span class="muted">(optional, free)</span></div>
+    <input id="apiKey" type="password" placeholder="AIza..." spellcheck="false">
+    <p class="hint">With a key: exact publish times, exact likes/comments and faster listing. Without one, the scraper reads YouTube pages directly. Transcripts always come from the page.</p>
+    <div class="row">
+      <label class="max">Transcript language <input id="lang" value="en" style="width:52px"></label>
+      <label class="max">Delay (ms) <input id="delay" type="number" min="200" value="700" style="width:70px"></label>
+    </div>
+    <div class="label">Transcript method</div>
+    <select id="tOrder" style="width:100%;background:var(--bg2);color:#fff;border:1px solid var(--line);border-radius:10px;padding:8px">
+      <option value="reliable">Reliable — open each video's real page first (team tool's method, ~3–5 s/video)</option>
+      <option value="fast">Fast — quick API methods first, real page only if refused</option>
+    </select>
+    <button id="saveSettings" class="primary">Save settings</button>
+    <p id="saved" class="hint"></p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
