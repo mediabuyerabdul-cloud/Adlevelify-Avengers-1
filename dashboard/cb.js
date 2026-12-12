@@ -173,7 +173,17 @@ function cbInputCard(kind) {
     <div class="seg"><button data-tmode="ledger" class="${tmode === 'ledger' ? 'on' : ''}">Ledger — all (1 paste)</button><button data-tmode="quick" class="${tmode === 'quick' ? 'on' : ''}">Quick (text + stats)</button></div>
     <div class="dim mt">${tmode === 'ledger'
       ? 'Recommended. The tool turns every competitor thumbnail into a visual fingerprint (brightness, contrast, colour, busyness, on-thumb text) and compares your thumbnail against the whole-niche numbers — one paste, any count.'
-      : 'Sends competitor thumbnail text + titles + views only (no visual fingerprints). Faster, lighter.'}</div></div>`;
+      : 'Sends competitor thumbnail text + titles + views only (no visual fingerprints). Faster, lighter.'}</div></div>
+  <div class="card"><h3><span class="d"></span>Competitor comparison pack <span class="dim">(Word doc + JSON)</span></h3>
+    <p class="sub">Grab the top most-viewed competitor thumbnails as a <b>Word document</b> (images + whole-niche numbers), then copy the <b>JSON prompt</b>. Give your own AI (ChatGPT / Claude / Gemini) <b>YOUR thumbnail + this doc + the prompt</b> → it compares yours against the competitors and gives a verdict. File stays under 50&nbsp;MB.</p>
+    <div class="lbl" style="margin-top:0">How many competitor thumbnails?</div>
+    <div class="seg">${[['50', 'Top 50'], ['30', 'Top 30'], ['all', 'All']].map(([v, t]) => `<button data-tpn="${v}" class="${(p.thumbDocN || '50') === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="cbDocBtn">⤓ Download competitor Word doc</button>
+      <button class="btn" id="cbCmpBtn">Copy JSON prompt</button>
+      <span class="dim" id="cbCmpMsg"></span></div>
+    <textarea id="cbCmpBox" rows="5" class="full mt" readonly style="display:none"></textarea>
+    <div class="dim mt">Most-viewed first. "All" embeds up to 150 images (doc stays openable &amp; under 50&nbsp;MB); the niche numbers still cover every competitor. Editorial — never a CTR/viral prediction.</div></div>`;
 }
 function cbBindInput(kind) {
   const p = CB.cur;
@@ -197,6 +207,19 @@ function cbBindInput(kind) {
   }
   if (kind === 'thumbnail') {
     $$('[data-tmode]').forEach((b) => b.onclick = () => { p.thumbMode = b.dataset.tmode; cbSave(true).then(render); });
+    $$('[data-tpn]').forEach((b) => b.onclick = () => { p.thumbDocN = b.dataset.tpn; cbSave(true).then(render); });
+    const docN = () => { const v = p.thumbDocN || '50'; return v === 'all' ? 0 : +v; };
+    const hasRefs = () => !!((p.refs || {}).keys || []).length;
+    $('#cbDocBtn') && ($('#cbDocBtn').onclick = () => { if (!hasRefs()) return toast('Select competitor channels first', true); toast('Building Word doc…'); cbDownload(`/api/cb/projects/${p.id}/comp-thumbs-docx?n=${docN()}`); });
+    $('#cbCmpBtn') && ($('#cbCmpBtn').onclick = async () => {
+      if (!hasRefs()) return toast('Select competitor channels first', true);
+      try {
+        const r = await api(`/api/cb/projects/${p.id}/thumb-compare-prompt`, { method: 'POST', body: { n: docN() } });
+        const box = $('#cbCmpBox'); box.value = r.prompt; const m = $('#cbCmpMsg'); if (m) m.textContent = `doc will hold ${r.nInDoc} of ${r.candidates} competitors`;
+        try { await navigator.clipboard.writeText(r.prompt); toast('JSON prompt copied — paste it with your thumbnail + the Word doc'); }
+        catch (e) { box.style.display = ''; box.select(); toast('Copy blocked — selected below', true); }
+      } catch (e) { toast(e.message, true); }
+    });
     const drop = $('#cbThumbDrop'), file = $('#cbThumbFiles');
     drop.onclick = () => file.click();
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };

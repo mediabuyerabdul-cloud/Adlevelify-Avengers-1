@@ -891,3 +891,106 @@ def build_font_finder_prompt(recommended_text=None):
         "(which letter shapes to look at, or tools like WhatTheFont / Matcherator). Never claim a font name you are not sure about. "
         "Reply in clear bullet points."
     )
+
+
+# ================================================================ Competitor pack → Word doc + JSON compare prompt
+# New thumbnail flow: pick the top-N most-viewed competitor thumbnails, hand them to the user's own AI as a Word
+# document (images + data + whole-niche numbers), plus a JSON prompt that asks the AI to compare the user's own
+# thumbnail against them and return a verdict. No API key needed — the user uses their own ChatGPT/Claude/Gemini.
+THUMB_DOC_IMG_MAX_PX = 640          # competitor thumbnails downscaled before embedding
+THUMB_DOC_IMG_Q = 72                # JPEG quality for embedded copies
+THUMB_DOC_BUDGET = 45 * 1024 * 1024  # keep the .docx well under the 50 MB limit
+THUMB_DOC_HARD_CAP = 150            # most images embedded even when "All" is chosen (doc stays openable)
+
+
+def _compress_thumb_jpeg(path, max_px=THUMB_DOC_IMG_MAX_PX, q=THUMB_DOC_IMG_Q):
+    try:
+        import io as _io
+        from PIL import Image
+        im = Image.open(path).convert("RGB")
+        im.thumbnail((max_px, max_px))
+        b = _io.BytesIO(); im.save(b, "JPEG", quality=q, optimize=True)
+        return b.getvalue()
+    except Exception:
+        try:
+            return open(path, "rb").read()
+        except Exception:
+            return None
+
+
+def _tt_str(v):
+    t = v.get("thumbnailText")
+    if isinstance(t, list):
+        return " ".join(str(x) for x in t if x)
+    return str(t or "")
+
+
+def build_thumb_compare_docx(p, items, ledger):
+    """items: list of (channel, video, image_bytes-or-None), highest views first. Returns .docx bytes."""
+    import io as _io
+    from docx import Document
+    from docx.shared import Inches
+    doc = Document()
+    doc.add_heading("Competitor Thumbnail Pack — " + (p.get("name") or "project"), 0)
+    doc.add_paragraph("Niche: %s    Audience: %s" % (p.get("niche") or "-", p.get("audience") or "-"))
+    doc.add_paragraph("How to use: give your AI (ChatGPT / Claude / Gemini) YOUR own thumbnail image + this document, "
+                      "then paste the JSON prompt from the tool. The AI compares your thumbnail against these top "
+                      "competitors and returns a verdict. Editorial only — not a CTR/views prediction.")
+    if ledger:
+        doc.add_heading("Whole-niche numbers (measured from %d of %d competitor thumbnails)"
+                        % (ledger.get("count", 0), ledger.get("candidates", 0)), level=1)
+        doc.add_paragraph("On-thumbnail text used by %s%% of competitors." % ledger.get("textUsageRate"))
+        niche = ledger.get("niche") or {}
+        for f in (ledger.get("fields") or []):
+            a = niche.get(f) or {}
+            if a:
+                doc.add_paragraph("%s — median %s, avg %s (range %s–%s)"
+                                  % (f, a.get("median"), a.get("avg"), a.get("min"), a.get("max")))
+        cw = ", ".join((ledger.get("commonWords") or [])[:20])
+        if cw:
+            doc.add_paragraph("Most common thumbnail words: " + cw)
+    doc.add_heading("Top competitor thumbnails (highest views first)", level=1)
+    for i, (ch, v, img) in enumerate(items, 1):
+        doc.add_heading("%d. %s" % (i, (v.get("title") or "")[:90]), level=2)
+        meta = "Channel: %s   |   Views: %s   |   Published: %s" % (ch, v.get("viewCount"), v.get("publishedAt"))
+        tt = _tt_str(v)
+        if tt:
+            meta += "   |   On-thumb text: " + tt
+        doc.add_paragraph(meta)
+        if img:
+            try:
+                doc.add_picture(_io.BytesIO(img), width=Inches(5.2))
+            except Exception:
+                pass
+    out = _io.BytesIO(); doc.save(out); return out.getvalue()
+
+
+def build_thumb_compare_json(p, ledger, n_in_doc):
+    """A ready-to-paste JSON prompt: compare MY thumbnail vs the competitor Word doc → verdict."""
+    schema = {
+        "perCriterion": [{"criterion": "composition | hook/curiosity | emotion | colour & contrast | typography & phone readability | subject clarity | title alignment | originality",
+                          "yourScore": 0, "nicheTypical": "what the winning competitors do", "note": "what to change"}],
+        "overall": {"verdict": "use it | fix first | redo", "score": 0, "summary": "one-paragraph verdict"},
+        "topFixes": ["the most important concrete fixes, in order"],
+        "textSuggestions": ["1-4 word headline ideas that fit this niche"],
+        "policy": [{"id": "n1", "applies": "yes|no|unsure", "evidence": "short reason"}],
+    }
+    obj = {
+        "task": "Compare MY thumbnail against the top competitor thumbnails in the attached Word document and give a verdict.",
+        "instructions": [
+            "I will attach TWO things: (1) MY own thumbnail image, and (2) a Word document containing the top %d competitor "
+            "thumbnails (highest views first) with their data and whole-niche numbers." % n_in_doc,
+            "Treat the competitor thumbnails and numbers in the document as the standard for this niche.",
+            "Judge MY thumbnail against them on: composition, hook/curiosity, emotion, colour & contrast, typography & "
+            "readability at phone size, subject clarity, alignment with my title, and originality.",
+            "Score each 0-10 for MY thumbnail, state the niche-typical level, and give concrete fixes.",
+            "Editorial judgment only — never predict CTR, views or virality, and never invent data.",
+            "Reply with ONE JSON object only, matching responseSchema.",
+        ],
+        "myContext": {"niche": p.get("niche") or "", "audience": p.get("audience") or "",
+                      "channel": p.get("name") or "", "title": (_title_list(p) or [""])[0]},
+        "nicheNumbers": ({"textUsageRate": ledger.get("textUsageRate"), "niche": ledger.get("niche"),
+                          "commonWords": (ledger.get("commonWords") or [])[:20]} if ledger else {}),
+        "responseSchema": schema,
+    }
+    return json.dumps(obj, ensure_ascii=False, indent=1)

@@ -26,7 +26,7 @@ THUMB_BUILD = {}  # pid -> {status, done, total}
 CBP = store.DATA / "cb_projects"
 CBP.mkdir(parents=True, exist_ok=True)
 KINDS = ("title", "script", "thumbnail")
-EDITABLE = ("name", "niche", "audience", "refs", "ownKey", "title", "titles", "script", "scripts", "scriptDepth", "scriptMode", "scriptScope", "thumbMode")
+EDITABLE = ("name", "niche", "audience", "refs", "ownKey", "title", "titles", "script", "scripts", "scriptDepth", "scriptMode", "scriptScope", "thumbMode", "thumbDocN")
 
 
 def _pdir(pid):
@@ -450,6 +450,48 @@ def mount(app, new_job, jobs, settings):
         name = re.sub(r"[^\w\-]+", "_", p.get("name") or "project")[:40]
         return Response(buf.getvalue(), media_type="application/zip",
                         headers={"Content-Disposition": f'attachment; filename="{name}_top{got}_competitor_thumbnails.zip"'})
+
+    @app.get("/api/cb/projects/{pid}/comp-thumbs-docx")
+    def cb_comp_thumbs_docx(pid: str, n: int = 50):
+        """Top-N most-viewed competitor thumbnails as a Word doc (images + data). n<=0 or huge = All. Kept < 50 MB."""
+        p = _load(pid)
+        docs, _ = _ref_docs(p)
+        cands = cb.thumb_candidates(docs)
+        if not cands:
+            raise HTTPException(400, "Select competitor channels first.")
+        sel = cands if (n <= 0 or n >= len(cands)) else cands[:max(1, int(n))]
+        sel = sel[:cb.THUMB_DOC_HARD_CAP]
+        items, total, got = [], 0, 0
+        for ch, v in sel:
+            try:
+                path = thumbs.fetch(v.get("videoId"), "best")
+            except Exception:
+                path = None
+            img = cb._compress_thumb_jpeg(path) if path else None
+            if img:
+                if total + len(img) > cb.THUMB_DOC_BUDGET:
+                    break
+                total += len(img); got += 1
+            items.append((ch, v, img))
+        if not got:
+            raise HTTPException(502, "Couldn't download thumbnails (no internet on this machine, or images unavailable).")
+        data = cb.build_thumb_compare_docx(p, items, p.get("thumbLedger"))
+        name = re.sub(r"[^\w\-]+", "_", p.get("name") or "project")[:40]
+        return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        headers={"Content-Disposition": f'attachment; filename="{name}_competitor_pack_{got}.docx"'})
+
+    @app.post("/api/cb/projects/{pid}/thumb-compare-prompt")
+    def cb_thumb_compare_prompt(pid: str, body: dict = Body(...)):
+        p = _load(pid)
+        n = int(body.get("n") or 50)
+        docs, _ = _ref_docs(p)
+        cands = cb.thumb_candidates(docs)
+        if not cands:
+            raise HTTPException(400, "Select competitor channels first.")
+        n_doc = len(cands) if (n <= 0 or n >= len(cands)) else n
+        n_doc = min(n_doc, cb.THUMB_DOC_HARD_CAP)
+        prompt = cb.build_thumb_compare_json(p, p.get("thumbLedger"), n_doc)
+        return {"prompt": prompt, "chars": len(prompt), "nInDoc": n_doc, "candidates": len(cands)}
 
     @app.post("/api/cb/projects/{pid}/thumb-text-prompt")
     def cb_thumb_text_prompt(pid: str, body: dict = Body(...)):
